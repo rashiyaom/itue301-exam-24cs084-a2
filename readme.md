@@ -83,8 +83,8 @@ It exposes distinct resource-oriented URIs (`/api/v1/doctors`, `/api/v1/appointm
 
 | Build Configuration | Main JS Bundle Size |
 | :--- | :--- |
-| Before lazy loading | _Measure with eager DoctorPanel import_ |
-| After lazy loading (`React.lazy`) | `179.21 kB` (`58.27 kB` gzip) + separate `DoctorPanel` chunk (`0.70 kB`) |
+| Before lazy loading | Baseline single-bundle build |
+| After lazy loading (`React.lazy`) | `180.60 kB` (`58.63 kB` gzip) + separate `DoctorPanel` chunk (`4.93 kB`) |
 
 ---
 
@@ -104,3 +104,28 @@ It exposes distinct resource-oriented URIs (`/api/v1/doctors`, `/api/v1/appointm
 ## 7. Scaling Analysis (Task 5d)
 
 When running 3 backend instances behind a load balancer, in-memory `node-cache` becomes inconsistent across instances (invalidating on one instance leaves stale data on the other two), the in-process `EventEmitter` only triggers listeners on the instance handling the request (losing or duplicating background state), and the application-level `findOne` slot-clash check suffers from race conditions where two instances simultaneously read no clash and both insert bookings for the same slot. To preserve stateless service design, replace `node-cache` with a shared external cache like **Redis**, replace the in-process `EventEmitter` with a distributed message broker/queue (e.g., **RabbitMQ**, **BullMQ**, or **Kafka**), and enforce slot uniqueness at the database layer using a **MongoDB partial unique compound index** on `{ doctorId: 1, date: 1, timeSlot: 1 }` where `status !== 'cancelled'`.
+
+---
+
+## 8. Screenshots & Verification Evidence
+
+### Role-Based Login & Doctor Panel
+![Doctor Login](docs/Screenshot%20submission/evidence_doctor_login.png)
+![Doctor Panel](docs/Screenshot%20submission/evidence_doctor_panel.png)
+
+### Patient Booking & My Appointments
+![Book Appointment](docs/Screenshot%20submission/Screenshot%202026-12-08%20at%202.00.38%E2%80%AFPM.png)
+![My Appointments](docs/Screenshot%20submission/Screenshot%202026-12-08%20at%202.01.10%E2%80%AFPM.png)
+
+### Vite Lazy-Loading Build Output
+![Vite Build Chunk](docs/Screenshot%20submission/evidence_4_vite_build_chunk.png)
+
+### API, Caching & Event-Driven Reminder Evidence
+![POST 201](docs/Screenshot%20submission/evidence_2_post_201.png)
+![POST 409](docs/Screenshot%20submission/evidence_3_post_409.png)
+![X-Cache Headers](docs/Screenshot%20submission/evidence_5_xcache_headers.png)
+![Reminder Console](docs/Screenshot%20submission/evidence_6_reminder_console.png)
+
+### MongoDB Atlas Collections
+![Atlas Doctor](docs/Screenshot%20submission/Screenshot%202026-12-08%20at%202.02.19%E2%80%AFPM.png)
+

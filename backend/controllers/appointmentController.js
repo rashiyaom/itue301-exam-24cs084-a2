@@ -1,5 +1,6 @@
 const Appointment = require('../models/Appointment');
 const Doctor = require('../models/Doctor');
+const User = require('../models/User');
 const appointmentEvents = require('../events/appointmentEvents');
 
 const STATUS_FLOW = ['booked', 'checked-in', 'in-consultation', 'completed'];
@@ -200,9 +201,39 @@ async function updateAppointmentStatus(req, res, next) {
   }
 }
 
+/**
+ * GET /api/v1/appointments/doctor
+ * Lists appointments for the logged-in doctor (matched by name) sorted by date and timeSlot.
+ */
+async function getDoctorAppointments(req, res, next) {
+  try {
+    const doctorUser = await User.findById(req.user.id).lean();
+    let filter = {};
+    if (doctorUser) {
+      const doctorDoc = await Doctor.findOne({ name: doctorUser.name }).lean();
+      if (doctorDoc) {
+        filter = { doctorId: doctorDoc._id };
+      }
+    }
+
+    const appointments = await Appointment.find(filter)
+      .sort({ date: 1, timeSlot: 1 })
+      .populate('patientId', 'name email phone')
+      .populate('doctorId', 'name specialization');
+
+    return res.status(200).json({
+      success: true,
+      appointments,
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
 module.exports = {
   bookAppointment,
   getMyAppointments,
+  getDoctorAppointments,
   cancelAppointment,
   updateAppointmentStatus,
 };

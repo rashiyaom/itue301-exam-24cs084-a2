@@ -4,6 +4,7 @@ import { useAuth } from '../context/AuthContext';
 import { apiRequest } from '../services/api';
 
 export default function LoginPage() {
+  const [loginRole, setLoginRole] = useState('patient'); // 'patient' | 'doctor'
   const [isRegister, setIsRegister] = useState(false);
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -13,8 +14,21 @@ export default function LoginPage() {
   const [message, setMessage] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
-  const { login } = useAuth();
+  const { login, logout } = useAuth();
   const navigate = useNavigate();
+
+  const switchRoleTab = (roleTab) => {
+    setLoginRole(roleTab);
+    setIsRegister(false);
+    setError('');
+    setMessage('');
+  };
+
+  const fillDemoDoctor = () => {
+    setEmail('doctor@medislot.com');
+    setPassword('Doctor@123');
+    setError('');
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -36,6 +50,13 @@ export default function LoginPage() {
           method: 'POST',
           body: { email, password },
         });
+
+        if (loginRole === 'doctor' && data.user.role !== 'doctor') {
+          logout();
+          setError('This account does not have doctor privileges. Please use Patient Login.');
+          return;
+        }
+
         login(data.user, data.token);
         navigate(data.user.role === 'doctor' ? '/doctor' : '/my-appointments');
       }
@@ -49,9 +70,69 @@ export default function LoginPage() {
   return (
     <div className="container" style={{ maxWidth: '460px', marginTop: '2.5rem' }}>
       <div className="card">
+        <div
+          style={{
+            display: 'flex',
+            gap: '0.5rem',
+            marginBottom: '1.25rem',
+            borderBottom: '1px solid #e2e8f0',
+            paddingBottom: '0.75rem',
+          }}
+        >
+          <button
+            type="button"
+            className={`btn ${loginRole === 'patient' ? 'btn-primary' : 'btn-secondary'}`}
+            style={{ flex: 1 }}
+            onClick={() => switchRoleTab('patient')}
+          >
+            Patient Login
+          </button>
+          <button
+            type="button"
+            className={`btn ${loginRole === 'doctor' ? 'btn-primary' : 'btn-secondary'}`}
+            style={{ flex: 1 }}
+            onClick={() => switchRoleTab('doctor')}
+          >
+            Doctor Login
+          </button>
+        </div>
+
         <h2 style={{ marginTop: 0 }}>
-          {isRegister ? 'Register Patient Account' : 'MediSlot Sign In'}
+          {isRegister
+            ? 'Register Patient Account'
+            : loginRole === 'doctor'
+            ? 'Doctor Portal Sign In'
+            : 'Patient Sign In'}
         </h2>
+
+        {loginRole === 'doctor' && !isRegister && (
+          <div
+            style={{
+              backgroundColor: '#f1f5f9',
+              padding: '0.65rem 0.85rem',
+              borderRadius: '6px',
+              marginBottom: '1rem',
+              fontSize: '0.85rem',
+              color: '#334155',
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              gap: '0.5rem',
+            }}
+          >
+            <span>
+              Seeded Doctor: <code>doctor@medislot.com</code> / <code>Doctor@123</code>
+            </span>
+            <button
+              type="button"
+              onClick={fillDemoDoctor}
+              className="btn btn-secondary"
+              style={{ padding: '0.25rem 0.55rem', fontSize: '0.78rem' }}
+            >
+              Autofill
+            </button>
+          </div>
+        )}
 
         {error && <div className="alert alert-error">{error}</div>}
         {message && <div className="alert alert-success">{message}</div>}
@@ -112,31 +193,39 @@ export default function LoginPage() {
             style={{ width: '100%' }}
             disabled={submitting}
           >
-            {submitting ? 'Please wait...' : isRegister ? 'Register' : 'Login'}
+            {submitting
+              ? 'Please wait...'
+              : isRegister
+              ? 'Register'
+              : loginRole === 'doctor'
+              ? 'Login as Doctor'
+              : 'Login as Patient'}
           </button>
         </form>
 
-        <div style={{ marginTop: '1rem', textAlign: 'center', fontSize: '0.9rem' }}>
-          <button
-            type="button"
-            onClick={() => {
-              setIsRegister(!isRegister);
-              setError('');
-              setMessage('');
-            }}
-            style={{
-              background: 'none',
-              border: 'none',
-              color: '#2563eb',
-              cursor: 'pointer',
-              textDecoration: 'underline',
-            }}
-          >
-            {isRegister
-              ? 'Already have an account? Sign in'
-              : 'New patient? Create an account'}
-          </button>
-        </div>
+        {loginRole === 'patient' && (
+          <div style={{ marginTop: '1rem', textAlign: 'center', fontSize: '0.9rem' }}>
+            <button
+              type="button"
+              onClick={() => {
+                setIsRegister(!isRegister);
+                setError('');
+                setMessage('');
+              }}
+              style={{
+                background: 'none',
+                border: 'none',
+                color: '#2563eb',
+                cursor: 'pointer',
+                textDecoration: 'underline',
+              }}
+            >
+              {isRegister
+                ? 'Already have an account? Sign in'
+                : 'New patient? Create an account'}
+            </button>
+          </div>
+        )}
       </div>
     </div>
   );
